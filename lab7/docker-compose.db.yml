@@ -1,0 +1,15 @@
+# Раздел I: только PostgreSQL.
+# Нужен, пока сервис и балансировщик запускаются вручную (разделы II-V).
+# Порт 5432 открыт наружу, чтобы Python на вашем компьютере мог подключиться.
+services:
+  postgres:
+    image: postgres:16
+    container_name: lab7_postgres
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+      POSTGRES_DB: lab_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql

@@ -1,0 +1,74 @@
+# Раздел VI: всё приложение в Docker.
+# Запуск одной командой:  docker compose up --build
+# Наружу (на ваш компьютер) открыт ТОЛЬКО порт балансировщика 8000.
+services:
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+      POSTGRES_DB: lab_db
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    # Проверка готовности: пока pg_isready не ответит "ок", база считается не готовой
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d lab_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # Три экземпляра сервиса: один и тот же образ, разные INSTANCE_ID
+  service1:
+    build: ./service
+    environment:
+      INSTANCE_ID: instance-1
+      PORT: 5001
+      STORAGE: postgres
+      DB_HOST: postgres        # имя контейнера, а не localhost
+      DB_NAME: lab_db
+      DB_USER: lab
+      DB_PASSWORD: lab_password
+    depends_on:
+      postgres:
+        condition: service_healthy   # ждём, пока PostgreSQL будет готов
+
+  service2:
+    build: ./service
+    environment:
+      INSTANCE_ID: instance-2
+      PORT: 5002
+      STORAGE: postgres
+      DB_HOST: postgres
+      DB_NAME: lab_db
+      DB_USER: lab
+      DB_PASSWORD: lab_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  service3:
+    build: ./service
+    environment:
+      INSTANCE_ID: instance-3
+      PORT: 5003
+      STORAGE: postgres
+      DB_HOST: postgres
+      DB_NAME: lab_db
+      DB_USER: lab
+      DB_PASSWORD: lab_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  balancer:
+    build: ./balancer
+    environment:
+      PORT: 8000
+      INSTANCES: "service1:5001,service2:5002,service3:5003"
+    ports:
+      - "8000:8000"            # единственный опубликованный порт
+    depends_on:
+      - service1
+      - service2
+      - service3
