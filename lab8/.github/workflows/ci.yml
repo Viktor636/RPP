@@ -1,0 +1,45 @@
+# Конвейер: GitHub сам проверяет код по этой инструкции.
+# Важно: отступы только пробелами, их нельзя менять.
+name: CI
+
+# Когда запускать
+on:
+  pull_request:        # когда открыли или обновили pull request
+  push:
+    branches: [main]   # когда отправили изменения в ветку main
+
+# Три независимые проверки (job). Каждая идёт на новой пустой машине,
+# поэтому в каждой заново: скачать код, поставить Python и библиотеки.
+jobs:
+  # 1) Линтер: ищет ошибки в коде, не запуская его
+  lint:
+    runs-on: ubuntu-latest                  # машина с Linux
+    steps:
+      - uses: actions/checkout@v7           # скачать код из репозитория
+      - uses: actions/setup-python@v7       # установить Python
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt  # установить библиотеки
+      - run: ruff check .                   # сама проверка
+
+  # 2) Тесты: проверяют, что функция считает правильно
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  # 3) Аудит: ищет известные уязвимости в библиотеках
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: pip-audit -r requirements.txt

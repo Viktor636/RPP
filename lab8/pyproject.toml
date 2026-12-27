@@ -1,0 +1,4 @@
+# Настройка для pytest: искать код начиная с корня проекта.
+# Без этого будет ошибка "No module named 'app'".
+[tool.pytest.ini_options]
+pythonpath = ["."]
